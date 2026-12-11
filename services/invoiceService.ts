@@ -282,7 +282,8 @@ export const invoiceService = {
 
   async createVoiceInvoice(
     draft: ExtractedVoiceInvoice,
-    items: InvoiceItemInput[]
+    items: InvoiceItemInput[],
+    status: InvoiceStatus = 'pending'
   ): Promise<Invoice> {
     const user = await requireAuthenticatedUser();
 
@@ -331,7 +332,7 @@ export const invoiceService = {
       title: draft.service_summary.trim() || items[0].title,
       date: todayISO(),
       dueDate: daysAgoISO(-14),
-      status: 'pending',
+      status,
       vatRate: draft.vat_rate,
       fromVoice: true,
       audioSeconds: draft.duration_seconds,

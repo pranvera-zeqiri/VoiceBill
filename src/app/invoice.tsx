@@ -20,6 +20,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -27,6 +28,14 @@ const ORANGE = '#FB923C';
 const BAR_COUNT = 35;
 const TRANSCRIPTION_CHUNK_MS = 2000;
 const RECORDING_OPTIONS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
+
+interface ReviewItem {
+  id: string;
+  title: string;
+  quantity: string;
+  unit: string;
+  unitPrice: string;
+}
 
 function formatTimer(seconds: number) {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
@@ -54,6 +63,13 @@ export default function VoiceInvoiceScreen() {
   const [transcriptionPending, setTranscriptionPending] = useState(false);
   const [transcriptionError, setTranscriptionError] = useState(false);
   const [timerSeconds, setTimerSeconds] = useState(0);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewCustomer, setReviewCustomer] = useState('');
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewItems, setReviewItems] = useState<ReviewItem[]>([]);
+  const [reviewStatus, setReviewStatus] = useState<'draft' | 'pending' | 'paid'>('pending');
+  const [reviewDuration, setReviewDuration] = useState(0);
+  const [reviewResult, setReviewResult] = useState<Awaited<ReturnType<typeof invoiceService.extractInvoiceFromTranscript>> | null>(null);
   const recorder = useAudioRecorder(RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, 100);
 
@@ -253,21 +269,82 @@ export default function VoiceInvoiceScreen() {
       if (!invoiceItems.length) {
         throw new Error('AI nuk identifikoi asnjë zë faturimi nga regjistrimi.');
       }
-
-      const invoice = await invoiceService.createVoiceInvoice(
-        { ...result, status: 'unpaid' } as typeof result,
-        invoiceItems
+      setReviewResult(result);
+      setReviewCustomer(result.client_name);
+      setReviewTitle(result.service_summary || invoiceItems[0].title);
+      setReviewItems(
+        invoiceItems.map((item, index) => ({
+          id: `${index}-${item.title}`,
+          title: item.title,
+          quantity: String(item.quantity),
+          unit: item.unit,
+          unitPrice: String(item.unitPrice),
+        }))
       );
-      await refreshInvoices();
-      Alert.alert('Fatura u krijua', 'Fatura u ruajt në Supabase dhe është gati për PDF.', [
-        { text: 'Shiko faturën', onPress: () => router.replace(`/invoice/${invoice.id}`) },
-      ]);
+      setReviewStatus('pending');
+      setReviewDuration(durationSeconds);
+      setReviewOpen(true);
     } catch (error) {
       Alert.alert(
         'Nuk u analizua regjistrimi',
         error instanceof Error
           ? error.message
           : 'Kontrollo lidhjen me Supabase dhe konfigurimin e Edge Function, pastaj provo përsëri.'
+      );
+    } finally {
+      processingRef.current = false;
+      setProcessing(false);
+    }
+  };
+
+  const patchReviewItem = (id: string, patch: Partial<ReviewItem>) => {
+    setReviewItems((items) => items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  };
+
+  const saveReviewedInvoice = async () => {
+    if (!reviewResult) return;
+    const customerName = reviewCustomer.trim();
+    if (!customerName) {
+      Alert.alert('Mungon klienti', 'Shkruaj emrin e klientit para ruajtjes.');
+      return;
+    }
+    const items = reviewItems
+      .filter((item) => item.title.trim())
+      .map((item) => ({
+        title: item.title.trim(),
+        quantity: Number(item.quantity.replace(',', '.')),
+        unit: item.unit.trim() || 'copë',
+        unitPrice: Number(item.unitPrice.replace(',', '.')),
+        needsConfirm: false,
+      }))
+      .filter((item) => Number.isFinite(item.quantity) && item.quantity > 0 && Number.isFinite(item.unitPrice) && item.unitPrice >= 0);
+    if (!items.length) {
+      Alert.alert('Mungojnë zërat', 'Shto të paktën një zë të vlefshëm me sasi dhe çmim.');
+      return;
+    }
+
+    processingRef.current = true;
+    setProcessing(true);
+    try {
+      const invoice = await invoiceService.createVoiceInvoice(
+        {
+          ...reviewResult,
+          client_name: customerName,
+          service_summary: reviewTitle.trim() || items[0].title,
+          duration_seconds: reviewDuration,
+        },
+        items,
+        reviewStatus
+      );
+      await refreshInvoices();
+      setReviewOpen(false);
+      Alert.alert('Fatura u krijua', 'Fatura u ruajt në Supabase dhe është gati për PDF.', [
+        { text: 'Shiko faturën', onPress: () => router.replace(`/invoice/${invoice.id}`) },
+      ]);
+    } catch (error) {
+      Alert.alert(
+        'Nuk u ruajt fatura',
+        error instanceof Error ? error.message : 'Kontrollo lidhjen me Supabase dhe provo përsëri.'
       );
     } finally {
       processingRef.current = false;
@@ -348,6 +425,108 @@ export default function VoiceInvoiceScreen() {
           <Chip label="Fatura plotësohet pas përfundimit" />
         </View>
       </ScrollView>
+
+      {reviewOpen ? (
+        <View style={styles.reviewOverlay}>
+          <View style={[styles.reviewSheet, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.reviewTitle, { color: colors.text }]}>Rishiko faturën</Text>
+            <Text style={[styles.reviewSubtitle, { color: colors.textMuted }]}>
+              Korrigjo të dhënat para ruajtjes.
+            </Text>
+            <ScrollView style={styles.reviewScroll} keyboardShouldPersistTaps="handled">
+              <Text style={[styles.reviewLabel, { color: colors.textMuted }]}>Klienti</Text>
+              <TextInput
+                value={reviewCustomer}
+                onChangeText={setReviewCustomer}
+                style={[styles.reviewInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+              />
+              <Text style={[styles.reviewLabel, { color: colors.textMuted }]}>Përshkrimi</Text>
+              <TextInput
+                value={reviewTitle}
+                onChangeText={setReviewTitle}
+                style={[styles.reviewInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+              />
+              <Text style={[styles.reviewLabel, { color: colors.textMuted }]}>Zërat</Text>
+              {reviewItems.map((item, index) => (
+                <View key={item.id} style={[styles.reviewItem, { borderColor: colors.border }]}>
+                  <Text style={[styles.reviewItemIndex, { color: colors.textMuted }]}>Zëri {index + 1}</Text>
+                  <TextInput
+                    value={item.title}
+                    onChangeText={(value) => patchReviewItem(item.id, { title: value })}
+                    placeholder="Përshkrimi"
+                    placeholderTextColor={colors.textMuted}
+                    style={[styles.reviewInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                  />
+                  <View style={styles.reviewItemRow}>
+                    <TextInput
+                      value={item.quantity}
+                      onChangeText={(value) => patchReviewItem(item.id, { quantity: value })}
+                      keyboardType="decimal-pad"
+                      placeholder="Sasia"
+                      placeholderTextColor={colors.textMuted}
+                      style={[styles.reviewInput, styles.reviewSmallInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    />
+                    <TextInput
+                      value={item.unit}
+                      onChangeText={(value) => patchReviewItem(item.id, { unit: value })}
+                      placeholder="Njësia"
+                      placeholderTextColor={colors.textMuted}
+                      style={[styles.reviewInput, styles.reviewSmallInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    />
+                    <TextInput
+                      value={item.unitPrice}
+                      onChangeText={(value) => patchReviewItem(item.id, { unitPrice: value })}
+                      keyboardType="decimal-pad"
+                      placeholder="Çmimi"
+                      placeholderTextColor={colors.textMuted}
+                      style={[styles.reviewInput, styles.reviewSmallInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                    />
+                  </View>
+                </View>
+              ))}
+              <Text style={[styles.reviewLabel, { color: colors.textMuted }]}>Statusi i pagesës</Text>
+              <View style={styles.reviewStatusRow}>
+                {([
+                  ['draft', 'Drafit'],
+                  ['pending', 'E papaguar'],
+                  ['paid', 'E paguar'],
+                ] as const).map(([value, label]) => (
+                  <Pressable
+                    key={value}
+                    onPress={() => setReviewStatus(value)}
+                    style={[
+                      styles.reviewStatusChip,
+                      { borderColor: colors.border },
+                      reviewStatus === value && { backgroundColor: colors.primary, borderColor: colors.primary },
+                    ]}
+                  >
+                    <Text style={{ color: reviewStatus === value ? '#FFFFFF' : colors.text, fontWeight: '700', fontSize: 12 }}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
+            <View style={styles.reviewActions}>
+              <Pressable
+                onPress={() => setReviewOpen(false)}
+                style={[styles.reviewSecondary, { borderColor: colors.border }]}
+              >
+                <Text style={{ color: colors.text, fontWeight: '700' }}>Anulo</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void saveReviewedInvoice()}
+                disabled={processing}
+                style={[styles.reviewPrimary, processing && styles.disabled]}
+              >
+                {processing ? <ActivityIndicator color="#FFFFFF" /> : (
+                  <Text style={styles.reviewPrimaryText}>Ruaj faturën</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      ) : null}
 
       <View style={styles.bottom}>
         <View style={styles.waveform}>
@@ -433,6 +612,62 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 9, backgroundColor: '#1C1917', borderRadius: 14, borderWidth: 1, borderColor: '#292524' },
   chipText: { color: '#E7E5E4', fontSize: 12, fontWeight: '600' },
+  reviewOverlay: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 20,
+    backgroundColor: 'rgba(15,23,42,0.78)',
+    justifyContent: 'flex-end',
+  },
+  reviewSheet: {
+    maxHeight: '88%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 12,
+  },
+  reviewTitle: { fontSize: 20, fontWeight: '800' },
+  reviewSubtitle: { fontSize: 12, marginTop: 4, marginBottom: 12 },
+  reviewScroll: { maxHeight: 520 },
+  reviewLabel: { fontSize: 12, fontWeight: '700', marginTop: 10, marginBottom: 7 },
+  reviewInput: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  reviewItem: { borderWidth: 1, borderRadius: 14, padding: 10, marginBottom: 8 },
+  reviewItemIndex: { fontSize: 11, fontWeight: '700', marginBottom: 6 },
+  reviewItemRow: { flexDirection: 'row', gap: 7, marginTop: 7 },
+  reviewSmallInput: { flex: 1 },
+  reviewStatusRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  reviewStatusChip: {
+    flex: 1,
+    minHeight: 42,
+    borderWidth: 1,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewActions: { flexDirection: 'row', gap: 10, paddingTop: 10 },
+  reviewSecondary: {
+    flex: 1,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewPrimary: {
+    flex: 1.35,
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: ORANGE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewPrimaryText: { color: '#FFFFFF', fontWeight: '800' },
   bottom: { paddingHorizontal: 24, paddingBottom: 12 },
   waveform: { height: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 3 },
   waveBar: { width: 3, borderRadius: 3, backgroundColor: ORANGE },

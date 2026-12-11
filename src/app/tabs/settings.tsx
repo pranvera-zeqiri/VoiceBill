@@ -7,10 +7,12 @@ import { colors, radius, shadow } from '@/constants/theme';
 import { useApp } from '@/context/AppContext';
 import { useAppTheme } from '@/components/useAppTheme';
 import { useRouter } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 const VAT_OPTIONS = [0, 8, 18];
+const PRIVACY_POLICY_URL = 'https://example.com/voicebill/privacy-policy';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -177,6 +179,30 @@ export default function SettingsScreen() {
             <Text style={[styles.rowTitle, { color: colors.text }]}>Valuta</Text>
             <Text style={[styles.infoValue, { color: colors.textMuted }]}>Euro (€)</Text>
           </View>
+        </View>
+
+        <Text style={[styles.section, { color: colors.text }]}>Privatësia dhe ligjet</Text>
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              if (PRIVACY_POLICY_URL.includes('example.com')) {
+                Alert.alert(
+                  'Politika e privatësisë',
+                  'Vendosni URL-në përfundimtare të politikës së privatësisë para publikimit të Closed Test/Beta.'
+                );
+                return;
+              }
+              void Linking.openURL(PRIVACY_POLICY_URL);
+            }}
+            style={styles.infoRow}
+          >
+            <View>
+              <Text style={[styles.rowTitle, { color: colors.text }]}>Politika e Privatësisë</Text>
+              <Text style={[styles.rowSub, { color: colors.textMuted }]}>Si përdoren zëri, faturat dhe të dhënat</Text>
+            </View>
+            <Feather name="external-link" size={18} color={colors.textMuted} />
+          </Pressable>
         </View>
 
         <Button label="Dil nga llogaria" icon="log-out" variant="danger" onPress={onLogout} style={{ marginTop: 24 }} />
