@@ -8,6 +8,7 @@
     body { max-width: 820px; margin: 40px auto; padding: 0 20px; font-family: Arial, sans-serif; color: #1c1917; line-height: 1.55; }
     h1, h2 { line-height: 1.25; }
     .updated { color: #78716c; }
+    hr { border: 0; border-top: 1px solid #d6d3d1; margin: 32px 0; }
   </style>
 </head>
 <body>
@@ -19,9 +20,9 @@
 
   <h2>Çfarë ruajmë</h2>
   <ul>
-    <li>Emri, biznesi, email-i dhe preferencat e llogarisë.</li>
-    <li>Klientët, faturat, zërat, sasitë, çmimet dhe statuset e pagesës.</li>
-    <li>Të dhënat opsionale të biznesit: numri fiskal, telefoni, banka dhe IBAN.</li>
+    <li>Emri, biznesi, email-i dhe preferencat e llogarisë</li>
+    <li>Klientët, faturat, zërat, sasitë, çmimet dhe statuset e pagesës</li>
+    <li>Të dhënat opsionale të biznesit: numri fiskal, telefoni, banka dhe IBAN</li>
   </ul>
   <p>Këto të dhëna ruhen në Supabase dhe lidhen me llogarinë tuaj. Audioja trajtohet për transkriptim dhe nuk synohet si ruajtje afatgjatë nga aplikacioni.</p>
 
@@ -29,13 +30,34 @@
   <p>VoiceBill kërkon akses te mikrofoni vetëm kur përdorni regjistrimin zanor. Mund ta ndryshoni ose revokoni lejen nga cilësimet e pajisjes.</p>
 
   <h2>Kontrolli i të dhënave</h2>
-  <p>Mund të korrigjoni klientin, zërat, sasitë, çmimet dhe statusin para ruajtjes. Mund të korrigjoni të dhënat e profilit nga Cilësimet. Për kërkesë aksesimi, korrigjimi ose fshirjeje, na kontaktoni: <strong>[PRIVACY_CONTACT_EMAIL]</strong>.</p>
+  <p>Mund të korrigjoni klientin, zërat, sasitë, çmimet dhe statusin para ruajtjes. Mund të korrigjoni të dhënat e profilit nga Cilësimet. Për kërkesë aksesimi, korrigjimi ose fshirjeje, na kontaktoni: <strong>info.voicebill@gmail.com</strong>.</p>
 
-  <h2>Privacy Policy — English</h2>
-  <p>VoiceBill processes voice recordings and/or transcripts with Groq Whisper/Groq AI or OpenAI fallback to create structured invoices. It stores account data, customers, invoices, items, payment statuses, optional business/tax details, and optional bank/IBAN details in Supabase for the signed-in account. We do not sell personal data.</p>
-  <p>Microphone access is requested only for voice recording and can be revoked in device settings. For access, correction, or deletion requests, contact: <strong>[PRIVACY_CONTACT_EMAIL]</strong>.</p>
+  <h2>Ruajtja dhe fshirja</h2>
+  <p>Të dhënat e llogarisë dhe faturave në Supabase mbeten derisa përdoruesi t'i modifikojë/fshijë ose të kërkojë fshirjen e llogarisë. Përpunimi i zërit dhe tekstit nga ofruesi i konfiguruar i AI-së (Groq ose OpenAI) i nënshtrohet politikave të privatësisë dhe ruajtjes të ofruesit përkatës.</p>
 
-  <h2>Ruajtja dhe fshirja / Retention and deletion</h2>
-  <p>Të dhënat mbeten derisa përdoruesi t'i modifikojë/fshijë ose të kërkojë fshirjen e llogarisë. Retention rules of the configured AI provider must be reviewed before public release.</p>
+  <hr>
+
+  <h1>Privacy Policy — VoiceBill (English)</h1>
+  <p class="updated">Effective date: December 11, 2026</p>
+
+  <h2>What We Process</h2>
+  <p>When you use voice recording, your voice audio and/or transcript are sent to the configured AI service (Groq Whisper/Groq AI, or alternatively OpenAI) to be converted into text and a structured invoice format.</p>
+
+  <h2>What We Store</h2>
+  <ul>
+    <li>Account name, business name, email address, and account preferences</li>
+    <li>Customers, invoices, line items, quantities, prices, and payment statuses</li>
+    <li>Optional business details: tax/fiscal number, phone number, bank name, and IBAN</li>
+  </ul>
+  <p>This data is stored in Supabase and associated with your signed-in account. Audio is processed for transcription and is not intended for long-term storage by the application. We do not sell personal data.</p>
+
+  <h2>Microphone Permission</h2>
+  <p>VoiceBill requests microphone access only when you use voice recording. You can change or revoke this permission in your device settings.</p>
+
+  <h2>Data Control</h2>
+  <p>You can review and correct the customer, line items, quantities, prices, and payment status before saving an invoice. You can update your profile details in Settings. For data access, correction, or deletion requests, contact us at: <strong>info.voicebill@gmail.com</strong>.</p>
+
+  <h2>Retention and Deletion</h2>
+  <p>Account and invoice records in Supabase remain until modified or deleted by the user or upon an account deletion request. Voice and text processing by the configured AI provider (Groq or OpenAI) is governed by that provider's privacy and data retention policies.</p>
 </body>
 </html>
