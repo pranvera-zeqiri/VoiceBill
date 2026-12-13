@@ -1,7 +1,7 @@
 import { radius, shadow } from '@/constants/theme';
 import { useAppTheme } from '@/components/useAppTheme';
 import { Customer } from '@/types';
-import { formatMoneyCompact, formatMonthYear } from '@/utils/format';
+import { formatMonthYear } from '@/utils/format';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from './avatar';
 import { Button } from './button';
@@ -9,7 +9,7 @@ import { Button } from './button';
 interface Props {
   customer: Customer;
   count: number;
-  total: number;
+  total: string;
   onPressName?: () => void;
   onNewJob: () => void;
 }
@@ -30,7 +30,7 @@ export function CustomerSummaryCard({ customer, count, total, onPressName, onNew
 
       <View style={styles.stats}>
         <Stat value={String(count)} label="Fatura" colors={colors} />
-        <Stat value={formatMoneyCompact(total)} label="Gjithsej" colors={colors} />
+        <Stat value={total} label="Gjithsej" colors={colors} />
         <Stat value={`${customer.avgPayDays} ditë`} label="Pagon brenda" colors={colors} />
       </View>
 

@@ -2,6 +2,7 @@ import { invoiceService, type ExtractedVoiceInvoice } from '@/services/invoiceSe
 import { useApp } from '@/context/AppContext';
 import { Screen } from '@/components/Screen';
 import { useAppTheme } from '@/components/useAppTheme';
+import { formatMoney } from '@/utils/format';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -44,10 +45,6 @@ function numberValue(value: string) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
-function money(value: number) {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(value);
-}
-
 export default function AddBillScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -56,7 +53,8 @@ export default function AddBillScreen() {
     durationSeconds?: string | string[];
     transcript?: string | string[];
   }>();
-  const { refreshInvoices } = useApp();
+  const { refreshInvoices, user } = useApp();
+  const currency = user?.currency ?? 'EUR';
   const { colors, darkMode } = useAppTheme();
   const audioUri = Array.isArray(params.audioUri) ? '' : params.audioUri ?? '';
   const transcript = Array.isArray(params.transcript) ? '' : params.transcript ?? '';
@@ -302,8 +300,8 @@ export default function AddBillScreen() {
                       <View style={styles.itemFields}>
                         <TextInput keyboardType="decimal-pad" value={item.quantity} onChangeText={(value) => updateItem(index, { quantity: value })} style={[styles.itemField, { backgroundColor: colors.field, color: colors.text }]} placeholder="Sasia" placeholderTextColor={colors.textMuted} />
                         <TextInput value={item.unit} onChangeText={(value) => updateItem(index, { unit: value })} style={[styles.itemField, { backgroundColor: colors.field, color: colors.text }]} placeholder="Njësia" placeholderTextColor={colors.textMuted} />
-                        <TextInput keyboardType="decimal-pad" value={item.unitPrice} onChangeText={(value) => updateItem(index, { unitPrice: value })} style={[styles.itemField, { backgroundColor: colors.field, color: colors.text }]} placeholder="Çmimi €" placeholderTextColor={colors.textMuted} />
-                        <Text style={[styles.lineTotal, { color: colors.text }]}>{money(lineTotal)}</Text>
+                        <TextInput keyboardType="decimal-pad" value={item.unitPrice} onChangeText={(value) => updateItem(index, { unitPrice: value })} style={[styles.itemField, { backgroundColor: colors.field, color: colors.text }]} placeholder={`Çmimi ${currency}`} placeholderTextColor={colors.textMuted} />
+                        <Text style={[styles.lineTotal, { color: colors.text }]}>{formatMoney(lineTotal, currency)}</Text>
                       </View>
                     </View>
                   </AnimatedItem>
@@ -312,17 +310,17 @@ export default function AddBillScreen() {
 
               <AnimatedItem index={items.length}>
                 <View style={[styles.totalsCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <SummaryRow label="Nëntotali" value={money(subtotal)} />
+                  <SummaryRow label="Nëntotali" value={formatMoney(subtotal, currency)} />
                   <View style={styles.vatRow}>
                     <Text style={[styles.rowLabel, { color: colors.textMuted }]}>TVA</Text>
                     <View style={[styles.vatInputWrap, { backgroundColor: colors.field }]}>
                       <TextInput keyboardType="decimal-pad" value={vatRate} onChangeText={setVatRate} style={[styles.vatInput, { color: colors.text }]} />
                       <Text style={[styles.vatSuffix, { color: colors.textMuted }]}>%</Text>
                     </View>
-                    <Text style={[styles.rowValue, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{money(vatAmount)}</Text>
+                    <Text style={[styles.rowValue, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{formatMoney(vatAmount, currency)}</Text>
                   </View>
                   <View style={[styles.divider, { backgroundColor: colors.border }]} />
-                  <SummaryRow label="Totali" value={money(total)} strong />
+                  <SummaryRow label={`Totali (${currency})`} value={formatMoney(total, currency)} strong />
                 </View>
               </AnimatedItem>
 

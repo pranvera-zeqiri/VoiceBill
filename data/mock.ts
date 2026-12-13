@@ -75,6 +75,7 @@ const inv = (
 ): Invoice => ({
   id: `inv-${n}`,
   number: String(n).padStart(4, '0'),
+  currency: 'EUR',
   customerId,
   title,
   date: daysAgoISO(daysAgo),

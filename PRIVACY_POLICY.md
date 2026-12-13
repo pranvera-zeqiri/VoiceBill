@@ -41,4 +41,9 @@ Invoice and account data remain until the user deletes them or requests account 
 
 ## Publishing
 
-Publish `privacy-policy.html` at a public HTTPS URL, then replace `https://example.com/voicebill/privacy-policy` in `src/app/tabs/settings.tsx` with that URL.
+Publish `privacy-policy.html` at:
+`https://voicebill-app.netlify.app/privacy-policy.html`.
+
+The app uses this URL by default. If overriding it, set `EXPO_PUBLIC_PRIVACY_POLICY_URL` to the public HTTPS URL in the local `.env` file for local development and in the EAS environment used by each build profile. Rebuild the app after changing this build-time variable. The Settings link opens HTTPS links using the device's external browser.
+
+The "Kthehu te aplikacioni" link uses the `voicebill://` app scheme configured in `app.json`; it opens the app when installed. There is no verified app-store/download URL configured yet.

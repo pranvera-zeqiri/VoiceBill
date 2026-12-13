@@ -92,17 +92,22 @@ export const formatTimer = (s: number) => `${pad(Math.floor(s / 60))}:${pad(s % 
 export const formatDuration = (s: number) => `${Math.floor(s / 60)}:${pad(s % 60)}`;
 
 /* ---------- Money ---------- */
-const withCommas = (n: number, decimals: number) => {
-  const [i, d] = Math.abs(n).toFixed(decimals).split('.');
-  const int = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `${n < 0 ? '-' : ''}€${int}${d ? '.' + d : ''}`;
+const withCommas = (n: number, decimals: number, currency: 'EUR' | 'ALL' | 'USD' = 'EUR') => {
+  const amount = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Math.abs(n));
+  const symbol = currency === 'USD' ? '$' : currency === 'ALL' ? 'ALL ' : '€';
+  return `${n < 0 ? '-' : ''}${symbol}${amount}`;
 };
 
 /** Always 2 decimals: €218.30 */
-export const formatMoney = (n: number) => withCommas(n, 2);
+export const formatMoney = (n: number, currency: 'EUR' | 'ALL' | 'USD' = 'EUR') =>
+  withCommas(n, 2, currency);
 
 /** No decimals for whole numbers: €3,480 */
-export const formatMoneyCompact = (n: number) => withCommas(n, Number.isInteger(n) ? 0 : 2);
+export const formatMoneyCompact = (n: number, currency: 'EUR' | 'ALL' | 'USD' = 'EUR') =>
+  withCommas(n, Number.isInteger(n) ? 0 : 2, currency);
 
 export const calcTotals = (items: InvoiceItem[], vatRate: number) => {
   const subtotal = round2(items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0));

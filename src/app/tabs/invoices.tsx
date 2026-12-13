@@ -3,7 +3,7 @@ import { useApp } from '@/context/AppContext';
 import { invoiceService } from '@/services/invoiceService';
 import { useAppTheme } from '@/components/useAppTheme';
 import type { Invoice, InvoiceStatus } from '@/types';
-import { daysSince, getInitials, statusLabel } from '@/utils/format';
+import { daysSince, formatMoney, getInitials, statusLabel } from '@/utils/format';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -16,13 +16,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { generateAndShareInvoicePdf, shareReminder } from '@/utils/share';
+import { generateAndShareInvoicePdf, invoiceSellerFromUser, shareReminder } from '@/utils/share';
 
 type Filter = 'all' | 'open' | 'paid';
-
-function formatMoney(value: number) {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(value);
-}
 
 function getInvoiceTotal(invoice: Invoice) {
   const subtotal = invoice.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
@@ -189,7 +185,7 @@ export default function InvoicesScreen() {
                         <Text numberOfLines={1} style={[styles.serviceName, { color: colors.textMuted }]}>{invoice.title}</Text>
                         <Text style={[styles.invoiceNumber, { color: colors.textMuted }]}>#{invoice.number}</Text>
                       </View>
-                      <Text style={[styles.amount, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{formatMoney(getInvoiceTotal(invoice))}</Text>
+                      <Text style={[styles.amount, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{formatMoney(getInvoiceTotal(invoice), invoice.currency)}</Text>
                     </Pressable>
                     <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
                       <Text style={[styles.issuedDate, { color: colors.textMuted }]}>{new Date(`${invoice.date}T12:00:00`).toLocaleDateString('sq-AL')}</Text>
@@ -199,8 +195,7 @@ export default function InvoicesScreen() {
                           onPress={() => void generateAndShareInvoicePdf(
                             invoice,
                             clientName,
-                            user?.businessName ?? 'VoiceBill',
-                            { bankName: user?.bankName, iban: user?.iban }
+                            invoiceSellerFromUser(user)
                           ).catch((error) => {
                             Alert.alert('PDF-ja nuk u krijua', error instanceof Error ? error.message : 'Provo përsëri.');
                           })}

@@ -1,7 +1,6 @@
 import { radius, shadow } from '@/constants/theme';
 import { useAppTheme } from '@/components/useAppTheme';
 import { Customer } from '@/types';
-import { formatMoneyCompact } from '@/utils/format';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from './avatar';
@@ -9,7 +8,7 @@ import { Avatar } from './avatar';
 interface Props {
   customer: Customer;
   count: number;
-  total: number;
+  total: string;
   overdue: number;
   onPress: () => void;
 }
@@ -28,8 +27,8 @@ export function CustomerRow({ customer, count, total, overdue, onPress }: Props)
       <Avatar name={customer.name} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.name, { color: colors.text }]}>{customer.name}</Text>
-        <Text style={[styles.sub, { color: colors.textMuted }]}>
-          {count} fatura · {formatMoneyCompact(total)}
+        <Text numberOfLines={1} style={[styles.sub, { color: colors.textMuted }]}>
+          {count} fatura · {total}
         </Text>
       </View>
       {overdue > 0 ? (

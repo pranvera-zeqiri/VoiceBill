@@ -4,6 +4,8 @@ import React from 'react';
 export type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
 export type InvoiceStatus = 'draft' | 'pending' | 'paid' | 'overdue';
+export type InvoiceCurrency = 'EUR' | 'ALL' | 'USD';
+export type InvoiceLanguage = 'sq' | 'en';
 
 export interface InvoiceItem {
   id: string;
@@ -17,6 +19,7 @@ export interface InvoiceItem {
 export interface Invoice {
   id: string;
   number: string; // "0047"
+  currency: InvoiceCurrency;
   customerId: string;
   customerName?: string;
   title: string;
@@ -43,11 +46,18 @@ export interface Customer {
 export interface User {
   fullName: string;
   businessName: string;
+  profession: string;
   email: string;
+  businessEmail: string;
   phone: string;
+  address: string;
+  city: string;
   taxId: string;
   bankName: string;
   iban: string;
+  invoicePrefix: string;
+  currency: InvoiceCurrency;
+  invoiceLanguage: InvoiceLanguage;
 }
 
 export interface Settings {

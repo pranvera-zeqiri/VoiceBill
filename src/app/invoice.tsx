@@ -43,7 +43,8 @@ function formatTimer(seconds: number) {
 
 export default function VoiceInvoiceScreen() {
   const router = useRouter();
-  const { refreshInvoices } = useApp();
+  const { refreshInvoices, user } = useApp();
+  const currency = user?.currency ?? 'EUR';
   const { colors, darkMode } = useAppTheme();
   const mountedRef = useRef(true);
   const processingRef = useRef(false);
@@ -477,7 +478,7 @@ export default function VoiceInvoiceScreen() {
                       value={item.unitPrice}
                       onChangeText={(value) => patchReviewItem(item.id, { unitPrice: value })}
                       keyboardType="decimal-pad"
-                      placeholder="Çmimi"
+                      placeholder={`Çmimi (${currency})`}
                       placeholderTextColor={colors.textMuted}
                       style={[styles.reviewInput, styles.reviewSmallInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
                     />

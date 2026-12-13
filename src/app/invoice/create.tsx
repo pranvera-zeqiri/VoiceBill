@@ -37,7 +37,7 @@ const num = (s: string) => Number(s.replace(',', '.')) || 0;
 export default function CreateInvoiceScreen() {
   const router = useRouter();
   const { customerId: paramCustomer } = useLocalSearchParams<{ customerId?: string }>();
-  const { customers, settings, addInvoice } = useApp();
+  const { customers, settings, addInvoice, user } = useApp();
   const { colors } = useAppTheme();
 
   const [customerId, setCustomerId] = useState<string>(paramCustomer ?? customers[0]?.id ?? '');
@@ -47,6 +47,7 @@ export default function CreateInvoiceScreen() {
   const [saving, setSaving] = useState(false);
 
   const vatRate = vatOn ? settings.vatRate : 0;
+  const currency = user?.currency ?? 'EUR';
 
   const selectedCustomerId = customerId || paramCustomer || customers[0]?.id || '';
 
@@ -166,7 +167,7 @@ export default function CreateInvoiceScreen() {
                     onChangeText={(v) => patchItem(it.id, { unit: v })} />
                 </View>
                 <View style={{ flex: 1.2 }}>
-                  <Input label="Çmimi (€)" keyboardType="decimal-pad" placeholder="0.00" value={it.unitPrice}
+                  <Input label={`Çmimi (${currency})`} keyboardType="decimal-pad" placeholder="0.00" value={it.unitPrice}
                     onChangeText={(v) => patchItem(it.id, { unitPrice: v })} />
                 </View>
               </View>
@@ -194,11 +195,11 @@ export default function CreateInvoiceScreen() {
           </View>
 
           <View style={[styles.totals, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Row label="Nëntotali" value={formatMoney(totals.subtotal)} />
-            {vatRate > 0 ? <Row label={`TVA ${vatRate}%`} value={formatMoney(totals.vat)} /> : null}
+            <Row label="Nëntotali" value={formatMoney(totals.subtotal, currency)} />
+            {vatRate > 0 ? <Row label={`TVA ${vatRate}%`} value={formatMoney(totals.vat, currency)} /> : null}
             <View style={styles.totalRow}>
               <Text style={styles.totalLabel}>Totali</Text>
-              <Text style={styles.totalValue}>{formatMoney(totals.total)}</Text>
+              <Text style={styles.totalValue}>{formatMoney(totals.total, currency)}</Text>
             </View>
           </View>
         </ScrollView>

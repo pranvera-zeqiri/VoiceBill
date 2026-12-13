@@ -54,7 +54,10 @@ export default function DashboardScreen() {
   );
 
   const stats = useMemo(() => {
-    const withTotal = invoices.map((i) => ({ ...i, total: calcTotals(i.items, i.vatRate).total }));
+    const activeCurrency = user?.currency ?? 'EUR';
+    const withTotal = invoices
+      .filter((invoice) => invoice.currency === activeCurrency)
+      .map((i) => ({ ...i, total: calcTotals(i.items, i.vatRate).total }));
     const sum = (list: typeof withTotal) => list.reduce((s, i) => s + i.total, 0);
 
     const paid = withTotal.filter((i) => i.status === 'paid');
@@ -82,7 +85,7 @@ export default function DashboardScreen() {
       paidTotal: sum(paid),
       paidCount: paid.length,
     };
-  }, [invoices]);
+  }, [invoices, user?.currency]);
 
   const recent = useMemo(
     () =>
@@ -123,7 +126,7 @@ export default function DashboardScreen() {
         {/* Revenue card */}
         <View style={[styles.revenueCard, { backgroundColor: darkMode ? '#131B2E' : colors.dark, borderColor: darkMode ? colors.border : colors.dark }]}>
           <View style={styles.revenueTop}>
-            <Text style={[styles.revenueLabel, { color: colors.textOnDarkMuted }]}>Të ardhura · {currentMonthName()}</Text>
+            <Text style={[styles.revenueLabel, { color: colors.textOnDarkMuted }]}>Të ardhura · {currentMonthName()} · {user?.currency ?? 'EUR'}</Text>
             {stats.growth !== null ? (
               <View style={styles.growth}>
                 <Text style={styles.growthText}>
@@ -133,7 +136,7 @@ export default function DashboardScreen() {
               </View>
             ) : null}
           </View>
-          <Text style={[styles.revenueValue, { color: colors.textOnDark, fontVariant: ['tabular-nums'] }]}>{formatMoneyCompact(stats.revenue)}</Text>
+          <Text style={[styles.revenueValue, { color: colors.textOnDark, fontVariant: ['tabular-nums'] }]}>{formatMoneyCompact(stats.revenue, user?.currency ?? 'EUR')}</Text>
           <MiniBarChart values={stats.chart} />
           <Text style={[styles.revenueCaption, { color: colors.textOnDarkMuted }]}>7 ditët e fundit</Text>
         </View>
@@ -143,13 +146,13 @@ export default function DashboardScreen() {
           <StatCard
             label="Në pritje"
             dotColor="#F59E0B"
-            value={formatMoneyCompact(stats.openTotal)}
+            value={formatMoneyCompact(stats.openTotal, user?.currency ?? 'EUR')}
             sub={`${stats.openCount} fatura`}
           />
           <StatCard
             label="Të paguara"
             dotColor={colors.success}
-            value={formatMoneyCompact(stats.paidTotal)}
+            value={formatMoneyCompact(stats.paidTotal, user?.currency ?? 'EUR')}
             sub={`${stats.paidCount} fatura`}
           />
         </View>

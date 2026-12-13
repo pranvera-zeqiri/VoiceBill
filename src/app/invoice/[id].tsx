@@ -6,7 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { calcTotals, formatDate, formatMoney, formatSavedDate, formatTime } from '@/utils/format';
 import { invoiceService } from '@/services/invoiceService';
 import { useAppTheme } from '@/components/useAppTheme';
-import { generateAndShareInvoicePdf, shareInvoice } from '@/utils/share';
+import { generateAndShareInvoicePdf, invoiceSellerFromUser, shareInvoice } from '@/utils/share';
 import { Feather } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -35,10 +35,18 @@ export default function InvoiceDetailsScreen() {
   const customer = getCustomer(invoice.customerId);
   const totals = calcTotals(invoice.items, invoice.vatRate);
   const iban = user?.iban?.trim() ?? '';
+  const sellerLines = [
+    user?.fullName,
+    user?.profession,
+    user?.phone,
+    user?.businessEmail,
+    [user?.address, user?.city].filter(Boolean).join(', '),
+    user?.taxId ? `NUI: ${user.taxId}` : '',
+  ].filter((line): line is string => Boolean(line));
   const qrValue = JSON.stringify({
     invoice: invoice.number,
     amount: totals.total.toFixed(2),
-    currency: 'EUR',
+    currency: invoice.currency,
     ...(iban ? { iban: iban.replace(/\s+/g, '') } : {}),
   });
   const share = async () => {
@@ -46,8 +54,7 @@ export default function InvoiceDetailsScreen() {
       await shareInvoice(
         invoice,
         customer?.name ?? invoice.customerName ?? 'Klient',
-        user?.businessName ?? 'VoiceBill',
-        { bankName: user?.bankName, iban: user?.iban }
+        invoiceSellerFromUser(user)
       );
     } catch (error) {
       Alert.alert(
@@ -82,8 +89,7 @@ export default function InvoiceDetailsScreen() {
       await generateAndShareInvoicePdf(
         invoice,
         customer?.name ?? invoice.customerName ?? 'Klient',
-        user?.businessName ?? 'VoiceBill',
-        { bankName: user?.bankName, iban: user?.iban }
+        invoiceSellerFromUser(user)
       );
     } catch (error) {
       Alert.alert(
@@ -124,6 +130,16 @@ export default function InvoiceDetailsScreen() {
           <Text style={[styles.date, { color: colors.textMuted }]}>Afati i pagesës: {formatDate(invoice.dueDate)}</Text>
         </View>
 
+        {user?.businessName || sellerLines.length ? (
+          <View style={[styles.paymentCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 0 }]}>Biznesi / mjeshtri</Text>
+            {user?.businessName ? <Text style={[styles.paymentText, { color: colors.text }]}>{user.businessName}</Text> : null}
+            {sellerLines.map((line) => (
+              <Text key={line} style={[styles.paymentText, { color: colors.text }]}>{line}</Text>
+            ))}
+          </View>
+        ) : null}
+
         {iban ? (
           <View style={[styles.paymentCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Pagesa bankare</Text>
@@ -136,7 +152,7 @@ export default function InvoiceDetailsScreen() {
           <QRCode value={qrValue} size={156} />
           <Text style={[styles.qrTitle, { color: colors.text }]}>Detajet e pagesës</Text>
           <Text style={[styles.qrCaption, { color: colors.textMuted }]}>
-            Fatura #{invoice.number} · {formatMoney(totals.total)}
+            Fatura #{invoice.number} · {formatMoney(totals.total, invoice.currency)}
           </Text>
           {iban ? <Text style={[styles.qrCaption, { color: colors.textMuted }]}>IBAN: {iban}</Text> : null}
         </View>
@@ -148,21 +164,21 @@ export default function InvoiceDetailsScreen() {
               <View style={styles.itemDescription}>
                 <Text style={[styles.itemTitle, { color: colors.text }]}>{item.title}</Text>
                 <Text style={[styles.muted, { color: colors.textMuted }]}>
-                  {item.quantity} {item.unit} × {formatMoney(item.unitPrice)}
+                  {item.quantity} {item.unit} × {formatMoney(item.unitPrice, invoice.currency)}
                 </Text>
               </View>
               <Text style={[styles.itemTotal, { color: colors.text, fontVariant: ['tabular-nums'] }]}>
-                {formatMoney(item.quantity * item.unitPrice)}
+                {formatMoney(item.quantity * item.unitPrice, invoice.currency)}
               </Text>
             </View>
           ))}
         </View>
 
         <View style={[styles.totals, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <TotalRow label="Nëntotali" value={formatMoney(totals.subtotal)} />
-          <TotalRow label={`TVSH (${invoice.vatRate}%)`} value={formatMoney(totals.vat)} />
+          <TotalRow label="Nëntotali" value={formatMoney(totals.subtotal, invoice.currency)} />
+          <TotalRow label={`TVSH (${invoice.vatRate}%)`} value={formatMoney(totals.vat, invoice.currency)} />
           <View style={[styles.totalDivider, { backgroundColor: colors.border }]} />
-          <TotalRow label="Gjithsej" value={formatMoney(totals.total)} strong />
+          <TotalRow label={`Gjithsej (${invoice.currency})`} value={formatMoney(totals.total, invoice.currency)} strong />
         </View>
         <Pressable accessibilityLabel="Ruaj PDF ose dërgo" onPress={() => void exportPdf()} style={[styles.pdfButton, { backgroundColor: colors.primary }]}>
           <Feather name="file-text" size={18} color="#FFFFFF" />

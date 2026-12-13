@@ -40,7 +40,7 @@ export function InvoiceRow({ invoice, customerName, onPress, subtitleMode = 'num
         </Text>
       </View>
       <View style={styles.right}>
-        <Text style={[styles.amount, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{formatMoney(total)}</Text>
+        <Text style={[styles.amount, { color: colors.text, fontVariant: ['tabular-nums'] }]}>{formatMoney(total, invoice.currency)}</Text>
         <StatusBadge status={invoice.status} />
       </View>
     </Pressable>

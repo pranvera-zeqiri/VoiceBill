@@ -13,8 +13,9 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 export default function CreateInvoiceScreen() {
   const router = useRouter();
-  const { customers, settings, addInvoice } = useApp();
+  const { customers, settings, addInvoice, user } = useApp();
   const { colors } = useAppTheme();
+  const currency = user?.currency ?? 'EUR';
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? '');
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
@@ -102,7 +103,7 @@ export default function CreateInvoiceScreen() {
           }}
         />
         <Input
-          label="Çmimi (€)"
+          label={`Çmimi (${currency})`}
           icon="credit-card"
           placeholder="0.00"
           value={price}

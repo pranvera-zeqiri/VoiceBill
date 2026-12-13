@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { File } from 'expo-file-system';
-import type { Invoice, InvoiceItem, InvoiceStatus } from '@/types';
+import type { Invoice, InvoiceCurrency, InvoiceItem, InvoiceStatus } from '@/types';
 import { daysAgoISO, todayISO, toISO } from '@/utils/format';
 
 type InvoiceItemInput = Pick<
@@ -11,6 +11,7 @@ type InvoiceItemInput = Pick<
 export interface CreateInvoiceInput {
   customerId: string;
   number: string;
+  currency: InvoiceCurrency;
   title: string;
   date: string;
   dueDate: string;
@@ -40,6 +41,7 @@ export interface ExtractedVoiceInvoice {
   vat_amount: number;
   total: number;
   transcript: string;
+  transcription_provider?: 'groq-whisper' | 'gemini';
   duration_formatted: string;
   duration_seconds: number;
 }
@@ -56,6 +58,7 @@ interface InvoiceItemRecord {
 interface InvoiceRecord {
   id: string | number;
   number: string | number;
+  currency?: InvoiceCurrency | null;
   customer_id: string | number;
   title: string;
   date: string;
@@ -78,6 +81,7 @@ function mapInvoice(record: InvoiceRecord): Invoice {
   return {
     id: String(record.id),
     number: String(record.number),
+    currency: record.currency ?? 'EUR',
     customerId: String(record.customer_id),
     title: record.title,
     date: record.created_at ? toISO(new Date(record.created_at)) : record.date,
@@ -104,6 +108,12 @@ async function requireAuthenticatedUser() {
   if (error) throw error;
   if (!data.session?.user) throw new Error('Duhet të kyçeni për të menaxhuar faturat.');
   return data.session.user;
+}
+
+async function getInvoiceCurrency(): Promise<InvoiceCurrency> {
+  const user = await requireAuthenticatedUser();
+  const currency = user.user_metadata?.currency;
+  return currency === 'ALL' || currency === 'USD' ? currency : 'EUR';
 }
 
 async function invokeVoiceFunction<T>(body: FormData | Record<string, unknown>): Promise<T> {
@@ -152,10 +162,12 @@ export const invoiceService = {
     transcript: string,
     durationSeconds: number
   ): Promise<ExtractedVoiceInvoice> {
+    const currency = await getInvoiceCurrency();
     const data = await invokeVoiceFunction<ExtractedVoiceInvoice>({
       extract_only: true,
       transcript,
       duration_seconds: Math.max(0, Math.floor(durationSeconds)),
+      currency,
     });
     if (!Array.isArray(data.items) || typeof data.transcript !== 'string') {
       throw new Error('Supabase Edge Function ktheu të dhëna të pavlefshme. Kontrollo deploy-in e voice-invoice.');
@@ -170,6 +182,7 @@ export const invoiceService = {
     }
 
     const formData = new FormData();
+    formData.append('currency', await getInvoiceCurrency());
     formData.append('audio', audioFile, audioFile.name || 'voice-invoice.m4a');
     formData.append('duration_seconds', String(Math.max(0, Math.floor(durationSeconds))));
 
@@ -215,7 +228,7 @@ export const invoiceService = {
     try {
       const user = await requireAuthenticatedUser();
 
-      const { items, customerId, dueDate, vatRate, fromVoice, audioSeconds, ...invoiceFields } =
+      const { items, customerId, dueDate, vatRate, fromVoice, audioSeconds, currency, ...invoiceFields } =
         invoiceData;
       const { data: newInvoice, error: invoiceError } = await supabase
         .from('invoices')
@@ -224,6 +237,7 @@ export const invoiceService = {
           customer_id: customerId,
           due_date: dueDate,
           vat_rate: vatRate,
+          currency,
           from_voice: fromVoice,
           audio_seconds: audioSeconds,
           user_id: user.id,
@@ -316,19 +330,23 @@ export const invoiceService = {
       customerId = newCustomer.id;
     }
 
-    const { data: latestInvoice, error: numberError } = await supabase
+    const { data: existingInvoices, error: numberError } = await supabase
       .from('invoices')
       .select('number')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq('user_id', user.id);
     if (numberError) throw numberError;
-    const nextNumber = Math.max(0, Number(latestInvoice?.number) || 0) + 1;
+    const nextNumber =
+      Math.max(0, ...(existingInvoices ?? []).map(({ number }) => Number(String(number).match(/\d+$/)?.[0] ?? 0))) + 1;
+    const metadata = user.user_metadata ?? {};
+    const requestedCurrency = metadata.currency;
+    const currency: InvoiceCurrency =
+      requestedCurrency === 'ALL' || requestedCurrency === 'USD' ? requestedCurrency : 'EUR';
+    const prefix = typeof metadata.invoice_prefix === 'string' ? metadata.invoice_prefix.trim() : '';
 
     return this.createInvoice({
       customerId: String(customerId),
-      number: String(nextNumber).padStart(4, '0'),
+      number: `${prefix}${String(nextNumber).padStart(4, '0')}`,
+      currency,
       title: draft.service_summary.trim() || items[0].title,
       date: todayISO(),
       dueDate: daysAgoISO(-14),
